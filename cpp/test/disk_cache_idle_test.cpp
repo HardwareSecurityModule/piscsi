@@ -15,6 +15,11 @@ TEST(DiskCacheIdle, WriteBackAndRetry)
 	ASSERT_TRUE(cache.WriteSector(buf, 4095));
 	ASSERT_TRUE(cache.SaveIfIdle(start + chrono::milliseconds(1999)));
 	EXPECT_EQ(0, ifstream(file).get());
+	const auto old_deadline = DiskCache::Clock::now() + chrono::seconds(2);
+	ASSERT_TRUE(cache.ReadSector(buf, 0));
+	EXPECT_EQ(42, buf[0]);
+	ASSERT_TRUE(cache.SaveIfIdle(old_deadline - chrono::microseconds(1)));
+	EXPECT_EQ(0, ifstream(file).get());
 	ASSERT_TRUE(cache.SaveIfIdle(DiskCache::Clock::now() + chrono::seconds(2)));
 	EXPECT_EQ(42, ifstream(file).get());
 	EXPECT_EQ(73, ifstream(file).seekg(4095 * 512).get());

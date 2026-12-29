@@ -1,4 +1,10 @@
-# What is PiSCSI?
+# PiSCSI with automatic disk flushing
+
+This fork of **v26.08.01** writes cached changes to each image after two seconds of inactivity. The web interface adds **Flush disk caches** and flushes automatically before downloading a disk image. Install the daemon and Go web interface together.
+
+[How to use the cache controls and verify a backup](DISK_CACHE.md)
+
+## What is PiSCSI?
 
 [![Build Status](https://github.com/PiSCSI/piscsi/actions/workflows/cpp.yml/badge.svg)](https://github.com/PiSCSI/piscsi/actions/workflows/cpp.yml)
 [![Project releases](https://img.shields.io/github/release/PiSCSI/piscsi)](https://github.com/PiSCSI/piscsi/releases)

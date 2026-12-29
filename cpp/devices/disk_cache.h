@@ -26,6 +26,8 @@
 using namespace std;
 using namespace piscsi_interface;
 
+class DiskTrack;
+
 class DiskCache
 {
 	// Number of tracks to cache
