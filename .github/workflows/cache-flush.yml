@@ -10,9 +10,15 @@ jobs:
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
       - run: sudo apt-get update && sudo apt-get install -y libspdlog-dev libpcap-dev libev-dev libprotobuf-dev protobuf-compiler libgtest-dev libgmock-dev
-      - run: make -C cpp -j4 DEBUG=1 test bin/piscsi
+      - run: make -C cpp -j4 DEBUG=1 EXTRA_FLAGS=-g0 test bin/piscsi
       - run: bin/piscsi_test
         working-directory: cpp
+  arm64:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      - run: sudo apt-get update && sudo apt-get install -y libspdlog-dev libpcap-dev libev-dev libprotobuf-dev protobuf-compiler
+      - run: make -C cpp -j4 DEBUG=1 EXTRA_FLAGS=-g0 bin/piscsi
   web:
     runs-on: ubuntu-24.04
     steps:
@@ -22,6 +28,8 @@ jobs:
           go-version-file: go/go.mod
           cache-dependency-path: go/go.sum
       - run: sudo apt-get update && sudo apt-get install -y protobuf-compiler groff
+      - run: go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.11
+        working-directory: go
       - run: make -C go proto
       - run: go test -tags nomsgpack ./...
         working-directory: go

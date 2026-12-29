@@ -1,6 +1,7 @@
 package server
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -16,6 +17,41 @@ type flushClient func(*pb.PbCommand) (*pb.PbResult, error)
 
 func (f flushClient) SendCommand(cmd *pb.PbCommand) (*pb.PbResult, error) {
 	return f(cmd)
+}
+
+func TestManualFlush(t *testing.T) {
+	for _, ok := range []bool{true, false} {
+		s, _ := newUploadTestServer(t, 1024)
+		s.config.PiscsiToken = "fixture"
+		calls := 0
+		s.piscsiClient = flushClient(func(cmd *pb.PbCommand) (*pb.PbResult, error) {
+			calls++
+			if cmd.Operation != pb.PbOperation_FLUSH_DISKS || cmd.Params["token"] != "fixture" {
+				t.Fatal("manual flush did not send the authenticated cache command")
+			}
+			if !ok {
+				return nil, errors.New("daemon unreachable")
+			}
+			return &pb.PbResult{Status: true}, nil
+		})
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Request = httptest.NewRequest(http.MethodPost, "/scsi/flush", nil)
+		s.handleFlushDisks(c)
+		if calls != 1 || w.Code != http.StatusSeeOther || len(w.Result().Cookies()) == 0 {
+			t.Fatal("manual flush did not return to the dashboard")
+		}
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		req.AddCookie(w.Result().Cookies()[0])
+		session, err := s.sessionStore.Get(req, "piscsi_session")
+		if err != nil {
+			t.Fatal(err)
+		}
+		success, failure := GetFlashesForTemplate(session)
+		if (success != "") != ok || (failure != "") == ok {
+			t.Fatalf("unexpected flush result: %q %q", success, failure)
+		}
+	}
 }
 
 func TestFlushBeforeDownload(t *testing.T) {

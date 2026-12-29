@@ -107,6 +107,7 @@ test_src = [
     'test/device_factory_test.cpp',
     'test/device_test.cpp',
     'test/disk_test.cpp',
+    'test/disk_cache_idle_test.cpp',
     'test/host_services_test.cpp',
     'test/localizer_test.cpp',
     'test/mode_page_device_test.cpp',
