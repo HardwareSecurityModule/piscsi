@@ -9,7 +9,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
-      - run: sudo apt-get update && sudo apt-get install -y libspdlog-dev libpcap-dev libev-dev libprotobuf-dev protobuf-compiler libgtest-dev libgmock-dev
+      - name: Install daemon test dependencies
+        timeout-minutes: 3
+        run: |
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 install -y libspdlog-dev libpcap-dev libev-dev libprotobuf-dev protobuf-compiler libgtest-dev libgmock-dev
       - run: make -C cpp -j4 DEBUG=1 EXTRA_FLAGS=-g0 test bin/piscsi
       - run: bin/piscsi_test
         working-directory: cpp
