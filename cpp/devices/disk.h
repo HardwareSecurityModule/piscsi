@@ -60,6 +60,7 @@ public:
 	bool IsSectorSizeConfigurable() const { return supported_sector_sizes.size() > 1; }
 	bool SetConfiguredSectorSize(uint32_t);
 	void FlushCache() override;
+	bool FlushImage(bool idle_only);
 
 	vector<PbStatistics> GetStatistics() const override;
 

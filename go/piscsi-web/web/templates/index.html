@@ -167,6 +167,9 @@ Please create the PiSCSI configuration dir to use configurations: {{.ConfigDir}}
 </table>
 
 <p>
+    <form action="/scsi/flush" method="post" id="flush-disks">
+        <input type="submit" value="Flush disk caches" title="Write pending changes to all attached images without detaching">
+    </form>
     <form action="/scsi/detach_all" method="post" id="detach-all-devices" onsubmit="return confirm('Detach all SCSI Devices?')">
         <input type="submit" value="Detach All Devices">
     </form>

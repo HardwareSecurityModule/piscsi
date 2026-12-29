@@ -29,9 +29,23 @@ DiskCache::DiskCache(const string& path, int size, uint64_t blocks, off_t imgoff
 
 bool DiskCache::Save()
 {
-	// Save valid tracks
-	return ranges::none_of(cache.begin(), cache.end(), [this](const cache_t& c)
-			{ return c.disktrk != nullptr && !c.disktrk->Save(sec_path, cache_miss_write_count); });
+	bool ok = true;
+	for (const auto& entry : cache) {
+		if (entry.disktrk && !entry.disktrk->Save(sec_path, cache_miss_write_count)) {
+			++write_error_count;
+			ok = false;
+		}
+	}
+	deadline.reset();
+	if (!ok) {
+		deadline = Clock::now() + idle_interval;
+	}
+	return ok;
+}
+
+bool DiskCache::SaveIfIdle(Clock::time_point now)
+{
+	return !deadline || now < *deadline || Save();
 }
 
 shared_ptr<DiskTrack> DiskCache::GetTrack(uint64_t block)
@@ -54,6 +68,9 @@ bool DiskCache::ReadSector(span<uint8_t> buf, uint64_t block)
 	}
 
 	// Read the track data to the cache
+	if (deadline) {
+		deadline = Clock::now() + idle_interval;
+	}
 	return disktrk->ReadSector(buf, block & 0xff);
 }
 
@@ -65,7 +82,11 @@ bool DiskCache::WriteSector(span<const uint8_t> buf, uint64_t block)
 	}
 
 	// Write the data to the cache
-	return disktrk->WriteSector(buf, block & 0xff);
+	if (!disktrk->WriteSector(buf, block & 0xff)) {
+		return false;
+	}
+	deadline = Clock::now() + idle_interval;
+	return true;
 }
 
 //---------------------------------------------------------------------------

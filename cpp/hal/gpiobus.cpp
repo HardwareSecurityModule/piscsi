@@ -394,7 +394,13 @@ bool GPIOBUS::PollSelectEvent()
     GPIO_FUNCTION_TRACE
     errno = 0;
 
-    if (epoll_event epev; epoll_wait(epfd, &epev, 1, -1) <= 0) {
+    // Wake the daemon for idle disk maintenance even when SEL stays quiet.
+    epoll_event epev;
+    const int events = epoll_wait(epfd, &epev, 1, 100);
+    if (events == 0) {
+        return false;
+    }
+    if (events < 0) {
         spdlog::warn("epoll_wait failed");
         return false;
     }

@@ -197,6 +197,9 @@ enum PbOperation {
 
     // Get statistics (PbStatisticsInfo)
     STATISTICS_INFO = 32;
+
+    // Write cached sectors of all attached disk images before replying.
+    FLUSH_DISKS = 33;
 }
 
 // The operation parameter meta data. The parameter data type is provided by the protobuf API.

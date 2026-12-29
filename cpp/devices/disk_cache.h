@@ -18,6 +18,8 @@
 #include "generated/piscsi_interface.pb.h"
 #include <span>
 #include <array>
+#include <chrono>
+#include <optional>
 #include <memory>
 #include <string>
 
@@ -52,13 +54,18 @@ public:
 
 	void SetRawMode(bool b) { cd_raw = b; }		// CD-ROM raw mode setting
 
-	bool Save();							// Save and release all
+	using Clock = chrono::steady_clock;
+	static constexpr auto idle_interval = chrono::seconds(2);
+	bool Save();
+	bool SaveIfIdle(Clock::time_point now);
 	bool ReadSector(span<uint8_t>, uint64_t);			// Sector Read
 	bool WriteSector(span<const uint8_t>, uint64_t);	// Sector Write
 
 	vector<PbStatistics> GetStatistics(bool) const;
 
 private:
+
+	optional<Clock::time_point> deadline;
 
 	// Internal Management
 	shared_ptr<DiskTrack> Assign(int64_t);

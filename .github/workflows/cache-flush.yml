@@ -1,0 +1,28 @@
+name: Disk cache checks
+on:
+  push:
+    branches: [cache-flush]
+permissions:
+  contents: read
+jobs:
+  daemon:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      - run: sudo apt-get update && sudo apt-get install -y libspdlog-dev libpcap-dev libev-dev libprotobuf-dev protobuf-compiler libgtest-dev libgmock-dev
+      - run: make -C cpp -j4 DEBUG=1 test bin/piscsi
+      - run: bin/piscsi_test
+        working-directory: cpp
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go/go.mod
+          cache-dependency-path: go/go.sum
+      - run: sudo apt-get update && sudo apt-get install -y protobuf-compiler groff
+      - run: make -C go proto
+      - run: go test -tags nomsgpack ./...
+        working-directory: go
+      - run: make -C go build-linux-arm64

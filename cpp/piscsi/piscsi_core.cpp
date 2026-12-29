@@ -17,6 +17,7 @@
 #include "shared/piscsi_version.h"
 #include "controllers/scsi_controller.h"
 #include "devices/device_logger.h"
+#include "devices/disk.h"
 #include "devices/scsi_host_bridge.h"
 #include "devices/storage_device.h"
 #include "hal/gpiobus_factory.h"
@@ -387,6 +388,12 @@ bool Piscsi::ExecuteCommand(const CommandContext& context)
 			}
 			break;
 
+		case FLUSH_DISKS:
+			if (!FlushDisks(false)) {
+				return context.ReturnErrorStatus("Disk cache flush failed. Check the daemon log and retry.");
+			}
+			return context.ReturnSuccessStatus();
+
 		case DEVICES_INFO:
 			response.GetDevicesInfo(controller_manager.GetAllDevices(), result, command, piscsi_image.GetDefaultFolder());
 			context.WriteResult(result);
@@ -609,6 +616,19 @@ int Piscsi::run(span<char *> args)
 	return EXIT_SUCCESS;
 }
 
+bool Piscsi::FlushDisks(bool idle_only)
+{
+	// Serialize with SCSI commands and attach/detach. Never hold the lock for network I/O.
+	scoped_lock<mutex> lock(execution_locker);
+	bool ok = true;
+	for (const auto& device : controller_manager.GetAllDevices()) {
+		if (const auto disk = dynamic_pointer_cast<Disk>(device); disk && !disk->FlushImage(idle_only)) {
+			ok = false;
+		}
+	}
+	return ok;
+}
+
 void Piscsi::Process()
 {
 #ifdef USE_SEL_EVENT_ENABLE
@@ -621,8 +641,13 @@ void Piscsi::Process()
 	cout << "Note: No PiSCSI hardware support, only client interface calls are supported" << endl;
 #endif
 
-	// Main Loop
+	// Run between commands on the bus thread. Each image has its own idle deadline.
+	auto next_check = chrono::steady_clock::now();
 	while (service.IsRunning()) {
+		if (const auto now = chrono::steady_clock::now(); now >= next_check) {
+			FlushDisks(true);
+			next_check = now + chrono::milliseconds(100);
+		}
 #ifdef USE_SEL_EVENT_ENABLE
 		// SEL signal polling
 		if (!bus->PollSelectEvent()) {

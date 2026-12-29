@@ -174,6 +174,7 @@ func (s *Server) setupRoutes() {
 		app.POST("/scsi/attach", s.handleAttach)
 		app.POST("/scsi/detach", s.handleDetach)
 		app.POST("/scsi/detach_all", s.handleDetachAll)
+		app.POST("/scsi/flush", s.handleFlushDisks)
 		app.POST("/scsi/eject", s.handleEject)
 		app.POST("/scsi/info", s.handleScsiInfo)
 		app.POST("/scsi/reserve", s.handleScsiReserve)

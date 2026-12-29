@@ -214,6 +214,12 @@ bool DiskTrack::Save(const string& path, uint64_t& cache_miss_write_count)
 		}
 	}
 
+	// A buffered write can fail on close. Keep the dirty map for a retry.
+	out.close();
+	if (out.fail()) {
+		return false;
+	}
+
 	// Drop the change flag and exit
 	fill(dt.changemap.begin(), dt.changemap.end(), false); //NOSONAR ranges::fill() cannot be applied to vector<bool>
 	dt.changed = false;

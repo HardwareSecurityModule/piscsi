@@ -379,6 +379,7 @@ void PiscsiResponse::GetOperationInfo(PbOperationInfo& operation_info, int depth
 	CreateOperation(operation_info, DETACH, "Detach device, device-specific parameters are required");
 
 	CreateOperation(operation_info, DETACH_ALL, "Detach all devices");
+	CreateOperation(operation_info, FLUSH_DISKS, "Flush all attached disk image caches");
 
 	CreateOperation(operation_info, START, "Start device, device-specific parameters are required");
 

@@ -189,6 +189,13 @@ func (cb *CommandBuilder) DetachDevice(scsiID, lun int32) *pb.PbCommand {
 	return cmd
 }
 
+// FlushDisks requests a synchronous write-back without changing attachments.
+func (cb *CommandBuilder) FlushDisks() *pb.PbCommand {
+	cmd := &pb.PbCommand{Operation: pb.PbOperation_FLUSH_DISKS}
+	cb.setCommonParams(cmd)
+	return cmd
+}
+
 // DetachAll creates a command to detach all devices
 func (cb *CommandBuilder) DetachAll() *pb.PbCommand {
 	cmd := &pb.PbCommand{

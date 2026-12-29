@@ -49,6 +49,7 @@ private:
 	void SetRasctlControlMode(string_view);
 	void ConfigureRasctlControlChannels();
 	void Process();
+	bool FlushDisks(bool idle_only);
 	bool IsNotBusy() const;
 
 	bool ShutDown(AbstractController::piscsi_shutdown_mode);

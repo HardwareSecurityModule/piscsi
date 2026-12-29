@@ -17,6 +17,7 @@
 #include "shared/piscsi_exceptions.h"
 #include "scsi_command_util.h"
 #include "disk.h"
+#include <spdlog/spdlog.h>
 #include <sstream>
 #include <iomanip>
 
@@ -91,9 +92,16 @@ void Disk::ResizeCache(const string& path, bool raw)
 
 void Disk::FlushCache()
 {
-	if (cache != nullptr && IsReady()) {
-		cache->Save();
+	FlushImage(false);
+}
+
+bool Disk::FlushImage(bool idle_only)
+{
+	if (cache && !(idle_only ? cache->SaveIfIdle(DiskCache::Clock::now()) : cache->Save())) {
+		spdlog::error("Cannot flush disk image '{}'", GetFilename());
+		return false;
 	}
+	return true;
 }
 
 void Disk::FormatUnit()

@@ -1402,7 +1402,33 @@ func (s *Server) handleFilesDownload(c *gin.Context) {
 		return
 	}
 
+	if source == "images" {
+		if err := s.flushDisks(c); err != nil {
+			c.String(http.StatusServiceUnavailable, "Download stopped. %s", err)
+			return
+		}
+		c.Header("Cache-Control", "no-store")
+	}
 	c.FileAttachment(realPath, filepath.Base(filename))
+}
+
+func (s *Server) flushDisks(c *gin.Context) error {
+	result, err := s.piscsiClient.SendCommand(s.getCommandBuilder(c).FlushDisks())
+	if err != nil {
+		return fmt.Errorf("could not confirm disk flush: %w", err)
+	}
+	if !result.GetStatus() {
+		return fmt.Errorf("disk flush failed: %s", result.GetMsg())
+	}
+	return nil
+}
+
+func (s *Server) handleFlushDisks(c *gin.Context) {
+	if err := s.flushDisks(c); err != nil {
+		s.respond(c, ResponseOptions{Error: true, Message: err.Error()})
+		return
+	}
+	s.respond(c, ResponseOptions{Message: "All attached disk caches flushed to their image files."})
 }
 
 // saves current configuration
